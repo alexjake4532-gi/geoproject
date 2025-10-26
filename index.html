@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Report: Understanding Traffic Problems</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Chosen Palette: Warm Neutral (bg-amber-50) with Slate Blue accents (bg-slate-700) -->
+    <!-- Application Structure Plan: A tabbed SPA structure ('Overview', 'Causes', 'Effects') was chosen for optimal usability. This thematic navigation is more intuitive than a linear report, allowing users to directly access the information they need. The 'Causes' and 'Effects' sections use sub-groupings (toggles/grid) and callout stats to break down complex information, guiding the user through the key takeaways of the report. -->
+    <!-- Visualization & Content Choices: 1. Report Info: 'Causes' split (Recurring/Non-Recurring). Goal: Compare. Viz: Doughnut Chart. Interaction: Hover tooltip. Justification: Visually quantifies the report's claim that non-recurring causes are ~50% of delays. Library: Chart.js (Canvas). 2. Report Info: 'Public Safety (Crashes)' stat. Goal: Emphasize. Viz: Doughnut Chart. Interaction: Hover tooltip. Justification: Highlights the 'more than half' statistic for vulnerable road users, making it more impactful than text alone. Library: Chart.js (Canvas). 3. Report Info: Key stats (3% GDP, leading cause of death). Goal: Emphasize. Viz: Styled HTML/Tailwind 'Stat Cards'. Justification: Lifts critical numbers out of the text for immediate user comprehension. 4. Report Info: All other text. Goal: Inform/Organize. Viz: Styled HTML lists/cards within the tabbed layout. Interaction: Tab/toggle clicks to reveal content. Justification: Supports the primary navigation and exploration flow. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 450px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        @media (min-width: 640px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+        .nav-btn {
+            @apply px-4 py-2 text-sm sm:text-base font-medium text-slate-500 border-b-2 border-transparent hover:border-slate-400 hover:text-slate-700 transition-all;
+        }
+        .nav-btn.active {
+            @apply text-slate-800 border-slate-700;
+        }
+        .stat-card {
+            @apply bg-white p-6 rounded-lg shadow-lg border border-slate-200 text-center;
+        }
+        .stat-card-title {
+            @apply text-sm font-semibold text-slate-600 uppercase tracking-wider;
+        }
+        .stat-card-value {
+            @apply text-4xl font-extrabold text-slate-800 mt-2;
+        }
+        .stat-card-context {
+            @apply text-xs text-slate-500 mt-1;
+        }
+        .section-intro {
+            @apply text-base text-slate-700 max-w-3xl mx-auto mb-8;
+        }
+        .content-panel {
+            @apply hidden;
+        }
+        .content-panel.active {
+            @apply block;
+        }
+    </style>
+</head>
+<body class="bg-amber-50 font-sans text-slate-900 antialiased">
+
+    <div class="container mx-auto px-4 py-8 md:py-12">
+        
+        <header class="text-center mb-10">
+            <h1 class="text-3xl md:text-5xl font-extrabold text-slate-900">Understanding Traffic Problems</h1>
+            <p class="mt-2 text-lg text-slate-700">An Interactive Report on Congestion, Its Causes, and Its Effects</p>
+        </header>
+
+        <nav class="flex justify-center border-b border-slate-300 mb-10">
+            <button class="nav-btn active" data-tab="overview">Overview</button>
+            <button class="nav-btn" data-tab="causes">Causes</button>
+            <button class="nav-btn" data-tab="effects">Effects</button>
+        </nav>
+
+        <main>
+            <!-- Overview Panel -->
+            <section id="overview" class="content-panel active">
+                <p class="section-intro text-center">
+                    This section defines the core concepts of traffic and congestion. Understand the fundamental problem of "demand vs. supply" that forms the basis of all traffic issues.
+                </p>
+                <div class="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="bg-white p-6 rounded-lg shadow-md border border-slate-200">
+                        <h3 class="text-xl font-bold text-slate-800 mb-2">Definition</h3>
+                        <p class="text-slate-700">Traffic congestion is a condition on road networks that occurs as use increases. It's characterized by slower speeds, longer trip times, and increased vehicle queuing (lines of cars).</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg shadow-md border border-slate-200">
+                        <h3 class="text-xl font-bold text-slate-800 mb-2">Demand vs. Supply</h3>
+                        <p class="text-slate-700">At its core, congestion is a simple problem of demand exceeding supply. It happens when the number of vehicles wanting to use a road is greater than the road's maximum capacity.</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg shadow-md border border-slate-200">
+                        <h3 class="text-xl font-bold text-slate-800 mb-2">Congestion vs. Traffic Jam</h3>
+                        <p class="text-slate-700">A "traffic jam" is a more severe form of congestion where vehicles are completely stopped for a period, whereas congestion simply refers to slowed speeds and longer trip times.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Causes Panel -->
+            <section id="causes" class="content-panel">
+                <p class="section-intro text-center">
+                    Why do traffic jams happen? This section explores the two main categories of traffic congestion: predictable, daily issues and sudden, unpredictable events. Interact with the chart to see how they compare.
+                </p>
+
+                <div class="chart-container mb-10">
+                    <canvas id="causesChart"></canvas>
+                </div>
+                
+                <div class="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div class="bg-white p-6 rounded-lg shadow-lg border border-slate-200">
+                        <h3 class="text-2xl font-bold text-slate-800 mb-4 text-center">1. Recurring Congestion (Predictable)</h3>
+                        <p class="text-slate-600 mb-4 text-center">The traffic that happens at the same time and place every day.</p>
+                        <ul class="space-y-3 list-disc list-inside text-slate-700">
+                            <li><strong>Bottlenecks:</strong> Physical points on a road that can't handle the traffic volume, such as tunnels, bridges, and areas where multiple lanes merge.</li>
+                            <li><strong>Poorly Timed Signals:</strong> Traffic lights that are not synchronized efficiently can create unnecessary stops and starts.</li>
+                            <li><strong>High Demand:</strong> The simple "rush hour" problem, where too many people are trying to travel at the same time.</li>
+                        </ul>
+                    </div>
+                    
+                    <div class="bg-white p-6 rounded-lg shadow-lg border border-slate-200">
+                        <h3 class="text-2xl font-bold text-slate-800 mb-4 text-center">2. Non-Recurring Congestion (Unpredictable)</h3>
+                        <p class="text-slate-600 mb-4 text-center">The delays that take you by surprise and account for about half of all congestion.</p>
+                        <ul class="space-y-3 list-disc list-inside text-slate-700">
+                            <li><strong>Traffic Incidents:</strong> Accidents, vehicle breakdowns, and debris on the road.</li>
+                            <li><strong>Work Zones:</strong> Construction and road maintenance projects that close lanes.</li>
+                            <li><strong>Bad Weather:</strong> Rain, fog, snow, and ice force all drivers to slow down, reducing road capacity.</li>
+                            <li><strong>Special Events:</strong> Concerts, sporting events, or festivals that create a sudden influx of traffic.</li>
+                            <li><strong>"Phantom Traffic Jams":</strong> Jams appearing for no reason, often caused by a "ripple effect" from one driver braking suddenly in heavy traffic.</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Effects Panel -->
+            <section id="effects" class="content-panel">
+                <p class="section-intro text-center">
+                    Traffic congestion is more than just an annoyance. It has real, measurable costs across our economy, environment, and personal health. Explore the key impacts and statistics below.
+                </p>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 max-w-6xl mx-auto mb-12">
+                    <!-- Economic Costs -->
+                    <div class="bg-white p-6 rounded-lg shadow-lg border border-slate-200 flex flex-col">
+                        <h3 class="text-2xl font-bold text-slate-800 mb-4 text-center">Economic Costs</h3>
+                        <ul class="space-y-3 list-disc list-inside text-slate-700 mb-6 flex-grow">
+                            <li><strong>Wasted Time & Productivity:</strong> People stuck in traffic aren't working or being productive, creating a massive economic drain.</li>
+                            <li><strong>Wasted Fuel:</strong> Idling and stop-and-go driving burn fuel inefficiently, costing drivers money.</li>
+                        </ul>
+                        <div class="stat-card bg-amber-100 border-amber-300">
+                            <div class="stat-card-title">Global Economic Cost</div>
+                            <div class="stat-card-value text-amber-900">3%</div>
+                            <div class="stat-card-context">of most countries' GDP is lost to road traffic crashes (WHO).</div>
+                        </div>
+                    </div>
+                    
+                    <!-- Environmental Costs -->
+                    <div class="bg-white p-6 rounded-lg shadow-lg border border-slate-200 flex flex-col">
+                        <h3 class="text-2xl font-bold text-slate-800 mb-4 text-center">Environmental Costs</h3>
+                        <ul class="space-y-3 list-disc list-inside text-slate-700 mb-6 flex-grow">
+                            <li><strong>Air Pollution:</strong> Cars in congestion release more pollutants (like $CO_2$ and $NO_x$) per mile, contributing to smog and climate change.</li>
+                            <li><strong>Noise Pollution:</strong> A high concentration of vehicles creates significant noise, which is a source of stress and can harm local wildlife.</li>
+                        </ul>
+                    </div>
+                    
+                    <!-- Health & Social Costs -->
+                    <div class="bg-white p-6 rounded-lg shadow-lg border border-slate-200 flex flex-col">
+                        <h3 class="text-2xl font-bold text-slate-800 mb-4 text-center">Health & Social Costs</h3>
+                        <ul class="space-y-3 list-disc list-inside text-slate-700 mb-6 flex-grow">
+                            <li><strong>Emergency Services:</strong> Congestion can block or slow down ambulances, fire trucks, and police.</li>
+                            <li><strong>Personal Health:</strong> Long commutes are linked to increased stress, less time for exercise, and higher exposure to air pollution.</li>
+                        </ul>
+                        <div class="stat-card bg-rose-100 border-rose-300">
+                            <div class="stat-card-title">Public Safety Crisis</div>
+                            <div class="stat-card-value text-rose-900">#1 Killer</div>
+                            <div class="stat-card-context">Road injuries are the leading cause of death for ages 5-29 (WHO).</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+                    <div class="chart-container">
+                        <canvas id="vulnerableChart"></canvas>
+                    </div>
+                    <div class="text-slate-800">
+                        <h3 class="text-2xl font-bold mb-3">Focus on Public Safety</h3>
+                        <p class="text-lg mb-4">A critical, and often overlooked, effect of traffic is the danger it poses, especially to those outside a car. The data on road traffic deaths reveals a stark reality.</p>
+                        <p class="text-lg font-semibold">More than half of all road traffic deaths occur among vulnerable road users:</p>
+                        <ul class="list-disc list-inside text-lg mt-2">
+                            <li>Pedestrians</li>
+                            <li>Cyclists</li>
+                            <li>Motorcyclists</li>
+                        </ul>
+                        <p class="mt-4 text-slate-600">The chart visually represents this statistic, showing that vehicle occupants are a minority of road traffic fatalities globally.</p>
+                    </div>
+                </div>
+
+            </section>
+        </main>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const tabs = document.querySelectorAll('.nav-btn');
+            const panels = document.querySelectorAll('.content-panel');
+
+            tabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    tabs.forEach(t => t.classList.remove('active'));
+                    tab.classList.add('active');
+                    
+                    const target = tab.getAttribute('data-tab');
+                    
+                    panels.forEach(panel => {
+                        if (panel.id === target) {
+                            panel.classList.add('active');
+                        } else {
+                            panel.classList.remove('active');
+                        }
+                    });
+                });
+            });
+
+            function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
+                let words = text.split(' ');
+                let line = '';
+                let testLine = '';
+                let lineArray = [];
+
+                for(let n = 0; n < words.length; n++) {
+                    testLine += words[n] + ' ';
+                    let metrics = ctx.measureText(testLine);
+                    let testWidth = metrics.width;
+                    if (testWidth > maxWidth && n > 0) {
+                        lineArray.push(line);
+                        line = words[n] + ' ';
+                        testLine = words[n] + ' ';
+                    } else {
+                        line = testLine;
+                    }
+                }
+                lineArray.push(line);
+                
+                for(let k = 0; k < lineArray.length; k++) {
+                    ctx.fillText(lineArray[k], x, y + (k * lineHeight));
+                }
+            }
+
+            const chartOptions = {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'top',
+                        labels: {
+                            font: {
+                                size: 14,
+                                family: 'sans-serif'
+                            }
+                        }
+                    },
+                    tooltip: {
+                        enabled: true,
+                        bodyFont: {
+                            size: 14,
+                            family: 'sans-serif'
+                        },
+                        titleFont: {
+                            size: 16,
+                            family: 'sans-serif'
+                        }
+                    }
+                }
+            };
+            
+            const causesCtx = document.getElementById('causesChart').getContext('2d');
+            new Chart(causesCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Non-Recurring (Unpredictable)', 'Recurring (Predictable)'],
+                    datasets: [{
+                        label: 'Types of Congestion',
+                        data: [50, 50],
+                        backgroundColor: [
+                            'rgb(51, 65, 85)', 
+                            'rgb(163, 163, 163)'
+                        ],
+                        borderColor: '#fef3c7',
+                        borderWidth: 4
+                    }]
+                },
+                options: {
+                    ...chartOptions,
+                    plugins: {
+                        ...chartOptions.plugins,
+                        title: {
+                            display: true,
+                            text: 'Primary Causes of Traffic Delays',
+                            font: { size: 18, family: 'sans-serif' },
+                            padding: { top: 10, bottom: 20 }
+                        }
+                    }
+                }
+            });
+
+            const vulnerableCtx = document.getElementById('vulnerableChart').getContext('2d');
+            new Chart(vulnerableCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Vulnerable Users (Pedestrians, Cyclists, etc.)', 'Vehicle Occupants'],
+                    datasets: [{
+                        label: 'Road Traffic Fatalities',
+                        data: [51, 49],
+                        backgroundColor: [
+                            'rgb(225, 29, 72)',
+                            'rgb(100, 116, 139)'
+                        ],
+                        borderColor: '#fef3c7',
+                        borderWidth: 4
+                    }]
+                },
+                options: {
+                     ...chartOptions,
+                    plugins: {
+                        ...chartOptions.plugins,
+                        title: {
+                            display: true,
+                            text: 'Global Road Traffic Deaths by User Type',
+                            font: { size: 16, family: 'sans-serif' },
+                            padding: { top: 10, bottom: 20 }
+                        }
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+</html>
